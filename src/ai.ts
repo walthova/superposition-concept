@@ -71,7 +71,7 @@ export function getApiEndpoint(): string | null {
   return configured ? configured.replace(/\/+$/, '') : null;
 }
 
-export interface RequestAiOptions {
+interface RequestAiOptions {
   endpoint?: string | null;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;

@@ -12,7 +12,7 @@ export interface Factor {
   label: string;
   lowLabel: string;
   highLabel: string;
-  outcomes: [string, string];
+  outcomes?: [string, string];
 }
 
 export interface AiFactorInput {
@@ -34,13 +34,14 @@ export interface AiScenarioData {
   branches: AiBranchInput[];
 }
 
-export type ScenarioSource = 'ai' | 'local';
+type ScenarioSource = 'ai' | 'local';
 
-type Events = [Factor['outcomes'], Factor['outcomes'], Factor['outcomes']];
+type CatalogFactor = Factor & { outcomes: [string, string] };
+type Events = [CatalogFactor['outcomes'], CatalogFactor['outcomes'], CatalogFactor['outcomes']];
 
 interface Setting {
   name: string;
-  factors: [Factor, Factor, Factor];
+  factors: [CatalogFactor, CatalogFactor, CatalogFactor];
   continuations: [Events, Events, Events];
   titles?: [string, string, string, string, string, string, string, string];
   consequences?: [string, string, string, string];
@@ -235,7 +236,7 @@ export interface Scenario {
   branches: Branch[];
 }
 
-export function clampLikelihood(value: number): number {
+function clampLikelihood(value: number): number {
   if (!Number.isFinite(value)) return 0.5;
   return Math.min(1, Math.max(0, value));
 }
@@ -249,7 +250,7 @@ export function likelihoodFromAngle(angle: number): number {
   return clampLikelihood(s * s);
 }
 
-export function buildCircuitFromAngles(angles: readonly [number, number, number]): Circuit {
+function buildCircuitFromAngles(angles: readonly [number, number, number]): Circuit {
   return {
     qubits: 3,
     gates: [
@@ -261,7 +262,7 @@ export function buildCircuitFromAngles(angles: readonly [number, number, number]
   };
 }
 
-export function buildCircuitFromLikelihoods(likelihoods: readonly [number, number, number]): Circuit {
+function buildCircuitFromLikelihoods(likelihoods: readonly [number, number, number]): Circuit {
   return buildCircuitFromAngles([
     angleFromLikelihood(likelihoods[0]),
     angleFromLikelihood(likelihoods[1]),
@@ -336,7 +337,6 @@ export function generateScenario(
 export function createAiScenario(
   input: string,
   data: AiScenarioData,
-  lineage: readonly number[] = [],
   backend: QuantumBackend = statevector,
 ): Scenario {
   const prompt = normalizePrompt(input);
@@ -344,7 +344,6 @@ export function createAiScenario(
     label: factor.label.trim(),
     lowLabel: factor.lowLabel.trim(),
     highLabel: factor.highLabel.trim(),
-    outcomes: [factor.lowLabel.trim(), factor.highLabel.trim()] as [string, string],
   })) as [Factor, Factor, Factor];
   const likelihoods = data.factors.map(factor =>
     Math.min(0.95, Math.max(0.05, clampLikelihood(factor.likelihood))),
@@ -371,8 +370,8 @@ export function createAiScenario(
     prompt,
     setting: data.setting.trim() || 'AI scenario',
     source: 'ai',
-    depth: lineage.length,
-    lineage: [...lineage],
+    depth: 0,
+    lineage: [],
     factors,
     likelihoods,
     circuit,

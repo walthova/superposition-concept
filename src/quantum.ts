@@ -1,4 +1,4 @@
-export type Gate =
+type Gate =
   | { kind: 'H'; target: number }
   | { kind: 'RY'; target: number; angle: number }
   | { kind: 'CNOT'; control: number; target: number };
@@ -8,7 +8,7 @@ export interface Circuit {
   gates: Gate[];
 }
 
-export interface QuantumResult {
+interface QuantumResult {
   amplitudes: number[];
   probabilities: number[];
   incoherent: number[];
